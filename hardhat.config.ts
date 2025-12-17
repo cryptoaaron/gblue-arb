@@ -27,8 +27,8 @@ const PRIVATE_KEY = process.env.PRIVATE_KEY
 const accounts: HttpNetworkAccountsUserConfig | undefined = MNEMONIC
     ? { mnemonic: MNEMONIC }
     : PRIVATE_KEY
-      ? [PRIVATE_KEY]
-      : undefined
+        ? [PRIVATE_KEY]
+        : undefined
 
 if (accounts == null) {
     console.warn(
@@ -62,6 +62,16 @@ const config: HardhatUserConfig = {
         'base-sepolia': {
             eid: EndpointId.BASESEP_V2_TESTNET,
             url: process.env.RPC_URL_BASE_SEPOLIA || 'https://base-sepolia.gateway.tenderly.co',
+            accounts,
+        },
+        bsc: {
+            eid: EndpointId.BSC_V2_MAINNET,
+            url: process.env.RPC_URL_BSC_MAINNET || 'https://bsc-dataseed.binance.org',
+            accounts,
+        },
+        abstract: {
+            eid: EndpointId.ABSTRACT_V2_MAINNET,
+            url: process.env.RPC_URL_ABSTRACT_MAINNET || '',
             accounts,
         },
         hardhat: {
