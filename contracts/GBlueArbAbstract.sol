@@ -66,7 +66,14 @@ contract GBlueArbAbstract is ILayerZeroComposer, OApp, OAppOptionsType3, Reentra
     event FeeBpsUpdated(uint256 feeBps);
     event PeerUpdated(uint32 peerEid, address peer);
     event ComposeOptionsUpdated(bytes options);
-    event ArbInitiated(address indexed user, uint256 usdcIn, uint256 minGBlueOut, ExecutionMode mode, uint32 dstEid);
+    event ArbInitiated(
+        address indexed user,
+        uint256 usdcIn,
+        uint256 minGBlueOut,
+        uint256 minUsdcOut,
+        ExecutionMode mode,
+        uint32 dstEid
+    );
     event ComposeIgnored(address from, address sender);
 
     event ComposeReceived(bytes32 guid, ArbMessage arbMessage, uint256 gBlueBalance);
@@ -95,7 +102,12 @@ contract GBlueArbAbstract is ILayerZeroComposer, OApp, OAppOptionsType3, Reentra
     }
 
     // User entrypoint (Abstract origin: USDC -> gBLUE -> bridge)
-    function initiateArb(uint256 _usdcAmount, uint256 _minGBlueOut, ExecutionMode _mode) external payable nonReentrant {
+    function initiateArb(
+        uint256 _usdcAmount,
+        uint256 _minGBlueOut,
+        uint256 _minUsdcOut,
+        ExecutionMode _mode
+    ) external payable nonReentrant {
         if (_usdcAmount == 0) revert InvalidAmount();
         _requirePeerConfigured();
 
@@ -109,11 +121,12 @@ contract GBlueArbAbstract is ILayerZeroComposer, OApp, OAppOptionsType3, Reentra
             usdcIn: _usdcAmount,
             gBlueAmount: gBlueAmount,
             pricePaid: pricePaid,
+            minUsdcOut: _minUsdcOut,
             mode: _mode,
             sourceChainId: LOCAL_CHAIN_ID
         });
 
-        emit ArbInitiated(msg.sender, _usdcAmount, _minGBlueOut, _mode, peerEid);
+        emit ArbInitiated(msg.sender, _usdcAmount, _minGBlueOut, _minUsdcOut, _mode, peerEid);
         // For testing, send gBLUE directly to the user on BNB (no compose) until stage 2 is wired.
         _bridgeGBlueToPeer(gBlueAmount, arbMsg, msg.value);
     }
@@ -210,6 +223,33 @@ contract GBlueArbAbstract is ILayerZeroComposer, OApp, OAppOptionsType3, Reentra
     function _processInboundGBlue(ArbMessage memory _arbMsg, uint256 _gBlueAmount) internal {
         if (_gBlueAmount == 0) revert InvalidAmount();
 
+        try this._swapGBlueForUsdc(_arbMsg, _gBlueAmount) returns (uint256 usdcOut) {
+            uint256 usdcInLocal = _scaleAmount(
+                _arbMsg.usdcIn,
+                _arbMsg.sourceChainId == LOCAL_CHAIN_ID ? USDC_DECIMALS_LOCAL : USDC_DECIMALS_BNB,
+                USDC_DECIMALS_LOCAL
+            );
+
+            uint256 feeAmount = 0;
+            if (usdcOut > usdcInLocal) {
+                feeAmount = ((usdcOut - usdcInLocal) * feeBps) / FEE_DENOMINATOR;
+            }
+            uint256 userAmount = usdcOut - feeAmount;
+
+            if (feeAmount > 0) {
+                IERC20(USDC).safeTransfer(owner(), feeAmount);
+            }
+
+            IERC20(USDC).safeTransfer(_arbMsg.user, userAmount);
+        } catch {
+            // If the swap fails (including insufficient output), return gBLUE on the destination chain.
+            IERC20(GBLUE).safeTransfer(_arbMsg.user, _gBlueAmount);
+        }
+    }
+
+    function _swapGBlueForUsdc(ArbMessage memory _arbMsg, uint256 _gBlueAmount) external returns (uint256 usdcOut) {
+        if (msg.sender != address(this)) revert InvalidEndpoint(msg.sender);
+
         // Approve router for gBLUE if needed
         uint256 allowance = IERC20(GBLUE).allowance(address(this), ROUTER);
         if (allowance < _gBlueAmount) {
@@ -220,33 +260,21 @@ contract GBlueArbAbstract is ILayerZeroComposer, OApp, OAppOptionsType3, Reentra
         routes[0] = IAboreanRouter.Route({ from: GBLUE, to: WETH, stable: false, factory: address(0) });
         routes[1] = IAboreanRouter.Route({ from: WETH, to: USDC, stable: false, factory: address(0) });
 
+        uint256 minUsdcOut = _arbMsg.mode == ExecutionMode.ABORT_IF_UNPROFITABLE ? _arbMsg.minUsdcOut : 0;
+
         uint256[] memory amounts = IAboreanRouter(ROUTER).swapExactTokensForTokens(
             _gBlueAmount,
-            0, // TODO: add slippage min for destination swap
+            minUsdcOut,
             routes,
             address(this),
             block.timestamp + 15 minutes
         );
 
-        uint256 usdcOut = amounts[amounts.length - 1];
+        usdcOut = amounts[amounts.length - 1];
 
-        uint256 usdcInLocal = _scaleAmount(
-            _arbMsg.usdcIn,
-            _arbMsg.sourceChainId == LOCAL_CHAIN_ID ? USDC_DECIMALS_LOCAL : USDC_DECIMALS_BNB,
-            USDC_DECIMALS_LOCAL
-        );
-
-        uint256 feeAmount = 0;
-        if (usdcOut > usdcInLocal) {
-            feeAmount = ((usdcOut - usdcInLocal) * feeBps) / FEE_DENOMINATOR;
+        if (_arbMsg.mode == ExecutionMode.ABORT_IF_UNPROFITABLE && usdcOut < _arbMsg.minUsdcOut) {
+            revert InvalidAmount();
         }
-        uint256 userAmount = usdcOut - feeAmount;
-
-        if (feeAmount > 0) {
-            IERC20(USDC).transfer(owner(), feeAmount);
-        }
-
-        IERC20(USDC).transfer(_arbMsg.user, userAmount);
     }
 
     function _scaleAmount(uint256 amount, uint8 fromDecimals, uint8 toDecimals) internal pure returns (uint256) {

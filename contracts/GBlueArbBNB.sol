@@ -55,7 +55,14 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
     event FeeBpsUpdated(uint256 feeBps);
     event PeerUpdated(uint32 peerEid, address peer);
     event ComposeOptionsUpdated(bytes options);
-    event ArbInitiated(address indexed user, uint256 usdcIn, uint256 minGBlueOut, ExecutionMode mode, uint32 dstEid);
+    event ArbInitiated(
+        address indexed user,
+        uint256 usdcIn,
+        uint256 minGBlueOut,
+        uint256 minUsdcOut,
+        ExecutionMode mode,
+        uint32 dstEid
+    );
     event ComposeReceived(bytes32 guid, ArbMessage arbMessage, uint256 gBlueBalance);
 
     constructor(address _owner) OApp(ENDPOINT, _owner) OAppOptionsType3() Ownable(_owner) {}
@@ -82,7 +89,12 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
     }
 
     // User entrypoint (BNB origin: USDC -> BLUE -> stake -> gBLUE -> bridge)
-    function initiateArb(uint256 _usdcAmount, uint256 _minGBlueOut, ExecutionMode _mode) external payable nonReentrant {
+    function initiateArb(
+        uint256 _usdcAmount,
+        uint256 _minGBlueOut,
+        uint256 _minUsdcOut,
+        ExecutionMode _mode
+    ) external payable nonReentrant {
         if (_usdcAmount == 0) revert InvalidAmount();
         _requirePeerConfigured();
 
@@ -96,11 +108,12 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
             usdcIn: _usdcAmount,
             gBlueAmount: gBlueAmount,
             pricePaid: pricePaid,
+            minUsdcOut: _minUsdcOut,
             mode: _mode,
             sourceChainId: LOCAL_CHAIN_ID
         });
 
-        emit ArbInitiated(msg.sender, _usdcAmount, _minGBlueOut, _mode, peerEid);
+        emit ArbInitiated(msg.sender, _usdcAmount, _minGBlueOut, _minUsdcOut, _mode, peerEid);
         _bridgeGBlueToPeer(gBlueAmount, arbMsg, msg.value);
     }
 
@@ -220,6 +233,33 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
     function _processInboundGBlue(ArbMessage memory _arbMsg, uint256 _gBlueAmount) internal {
         if (_gBlueAmount == 0) revert InvalidAmount();
 
+        try this._swapGBlueForUsdc(_arbMsg, _gBlueAmount) returns (uint256 usdcOut) {
+            uint256 usdcInLocal = _scaleAmount(
+                _arbMsg.usdcIn,
+                _arbMsg.sourceChainId == LOCAL_CHAIN_ID ? USDC_DECIMALS_LOCAL : USDC_DECIMALS_ABSTRACT,
+                USDC_DECIMALS_LOCAL
+            );
+
+            uint256 feeAmount = 0;
+            if (usdcOut > usdcInLocal) {
+                feeAmount = ((usdcOut - usdcInLocal) * feeBps) / FEE_DENOMINATOR;
+            }
+            uint256 userAmount = usdcOut - feeAmount;
+
+            if (feeAmount > 0) {
+                IERC20(USDC).safeTransfer(owner(), feeAmount);
+            }
+
+            IERC20(USDC).safeTransfer(_arbMsg.user, userAmount);
+        } catch {
+            // If the swap fails (including insufficient output), return gBLUE on the destination chain.
+            IERC20(GBLUE).safeTransfer(_arbMsg.user, _gBlueAmount);
+        }
+    }
+
+    function _swapGBlueForUsdc(ArbMessage memory _arbMsg, uint256 _gBlueAmount) external returns (uint256 usdcOut) {
+        if (msg.sender != address(this)) revert InvalidEndpoint(msg.sender);
+
         _maybeRebase();
 
         IERC20(GBLUE).approve(STAKING, _gBlueAmount);
@@ -237,33 +277,21 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
         path[1] = WNATIVE;
         path[2] = USDC;
 
+        uint256 minUsdcOut = _arbMsg.mode == ExecutionMode.ABORT_IF_UNPROFITABLE ? _arbMsg.minUsdcOut : 0;
+
         uint256[] memory amounts = IPancakeV2Router(ROUTER).swapExactTokensForTokens(
             blueOut,
-            0, // TODO: add slippage protection
+            minUsdcOut,
             path,
             address(this),
             block.timestamp + 15 minutes
         );
 
-        uint256 usdcOut = amounts[amounts.length - 1];
+        usdcOut = amounts[amounts.length - 1];
 
-        uint256 usdcInLocal = _scaleAmount(
-            _arbMsg.usdcIn,
-            _arbMsg.sourceChainId == LOCAL_CHAIN_ID ? USDC_DECIMALS_LOCAL : USDC_DECIMALS_ABSTRACT,
-            USDC_DECIMALS_LOCAL
-        );
-
-        uint256 feeAmount = 0;
-        if (usdcOut > usdcInLocal) {
-            feeAmount = ((usdcOut - usdcInLocal) * feeBps) / FEE_DENOMINATOR;
+        if (_arbMsg.mode == ExecutionMode.ABORT_IF_UNPROFITABLE && usdcOut < _arbMsg.minUsdcOut) {
+            revert InvalidAmount();
         }
-        uint256 userAmount = usdcOut - feeAmount;
-
-        if (feeAmount > 0) {
-            IERC20(USDC).transfer(owner(), feeAmount);
-        }
-
-        IERC20(USDC).transfer(_arbMsg.user, userAmount);
     }
 
     function _scaleAmount(uint256 amount, uint8 fromDecimals, uint8 toDecimals) internal pure returns (uint256) {

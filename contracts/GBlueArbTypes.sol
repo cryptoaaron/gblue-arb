@@ -58,6 +58,7 @@ struct ArbMessage {
     uint256 usdcIn;
     uint256 gBlueAmount;
     uint256 pricePaid; // USDC per gBLUE, 18 decimals
+    uint256 minUsdcOut;
     ExecutionMode mode;
     uint32 sourceChainId;
 }

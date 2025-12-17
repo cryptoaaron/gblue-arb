@@ -1,7 +1,7 @@
 # Frontend Integration Guide
 
 This project exposes two entrypoint contracts (`GBlueArbBNB` on BNB and `GBlueArbAbstract` on Abstract). Both share the same external surface:
-- `initiateArb(uint256 usdcAmount, uint256 minGBlueOut, ExecutionMode mode)` (payable)
+- `initiateArb(uint256 usdcAmount, uint256 minGBlueOut, uint256 minUsdcOut, ExecutionMode mode)` (payable)
 - `setPeer(uint32 eid, address peer)` (owner only)
 - `setComposeOptions(bytes)` (owner only)
 - Fee/withdraw/rescue admin methods
@@ -24,12 +24,13 @@ await usdc.approve(arbAddress, usdcAmount);
 - Parameters:
   - `usdcAmount`: desired amount (chain-specific decimals).
   - `minGBlueOut`: slippage floor on the source swap (set a real value; `0` disables).
-  - `mode`: `0` = FORCE_EXECUTE, `1` = ABORT_IF_UNPROFITABLE (currently both paths swap and return USDC on destination).
+  - `minUsdcOut`: destination-chain USDC minimum; used only when `mode` is `ABORT_IF_UNPROFITABLE`.
+  - `mode`: `0` = FORCE_EXECUTE (swap to USDC with no destination min), `1` = ABORT_IF_UNPROFITABLE (enforce `minUsdcOut`, fall back to gBLUE if unmet).
 - Send sufficient native `msg.value` to cover LayerZero fees. Start with a buffer (e.g., `0.02` native) and adjust based on fee quotes/retries.
 
 Example (ethers v5):
 ```ts
-await arb.initiateArb(usdcAmount, minGBlueOut, 0, { value: ethers.utils.parseEther("0.02") });
+await arb.initiateArb(usdcAmount, minGBlueOut, minUsdcOut, 0, { value: ethers.utils.parseEther("0.02") });
 ```
 
 ## Results
