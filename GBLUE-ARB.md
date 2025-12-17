@@ -280,10 +280,12 @@ interface IArbInitiator {
     /// @notice Initiate an arbitrage
     /// @param usdcAmount Amount of USDC to use for arb
     /// @param minGBLUEOut Minimum gBLUE to receive from swap (slippage protection)
+    /// @param minUsdcOut Minimum USDC to receive on destination (only enforced when mode = ABORT_IF_UNPROFITABLE)
     /// @param mode Execution mode for destination chain
     function initiateArb(
         uint256 usdcAmount,
         uint256 minGBLUEOut,
+        uint256 minUsdcOut,
         ExecutionMode mode
     ) external payable;
     

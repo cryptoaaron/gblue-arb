@@ -138,7 +138,7 @@ contract GBlueArbAbstract is ILayerZeroComposer, OApp, OAppOptionsType3, Reentra
         bytes calldata _message,
         address, // _executor unused for now
         bytes calldata // _extraData unused for now
-    ) external payable override {
+    ) external payable override nonReentrant {
         if (msg.sender != address(endpoint)) revert InvalidEndpoint(msg.sender);
         if (_from != GBLUE_OFT) revert InvalidComposer(_from);
 
