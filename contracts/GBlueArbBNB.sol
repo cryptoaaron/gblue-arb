@@ -141,6 +141,19 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
         IERC20(_token).safeTransfer(owner(), bal);
     }
 
+    function _isRebaseReady() internal view returns (bool) {
+        (, , uint256 epochEnd, ) = IBlueStaking(STAKING).epoch();
+        return block.timestamp >= epochEnd;
+    }
+
+    function _maybeRebase() internal {
+        if (_isRebaseReady()) {
+            try IBlueStaking(STAKING).rebase() {} catch {
+                // ignore to avoid blocking stake/unstake in race conditions
+            }
+        }
+    }
+
     // Internal placeholders
     function _swapAndStakeOnBnb(uint256 _usdcAmount, uint256 _minGBlueOut) internal returns (uint256) {
         // Approve router if needed
@@ -163,6 +176,8 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
         );
 
         uint256 blueReceived = amounts[amounts.length - 1];
+
+        _maybeRebase();
 
         IERC20(BLUE).approve(STAKING, blueReceived);
         // Stake BLUE -> gBLUE
@@ -204,6 +219,8 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
 
     function _processInboundGBlue(ArbMessage memory _arbMsg, uint256 _gBlueAmount) internal {
         if (_gBlueAmount == 0) revert InvalidAmount();
+
+        _maybeRebase();
 
         IERC20(GBLUE).approve(STAKING, _gBlueAmount);
         // Unstake gBLUE -> BLUE

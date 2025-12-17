@@ -30,6 +30,17 @@ interface IOFT {
 }
 
 interface IBlueStaking {
+    struct Epoch {
+        uint256 length;
+        uint256 number;
+        uint256 end;
+        uint256 distribute;
+    }
+
+    function epoch() external view returns (uint256 length, uint256 number, uint256 end, uint256 distribute);
+
+    function rebase() external returns (uint256);
+
     function stake(address _to, uint256 _amount, bool _mintBlue, bool _claim) external returns (uint256);
 
     function unstake(address _to, uint256 _amount, bool _claim, bool _restake) external returns (uint256);
