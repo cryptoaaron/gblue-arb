@@ -1,11 +1,11 @@
 import { ethers, deployments, network } from "hardhat";
 
 // Hardcoded test params
-const USDC_AMOUNT = "6"; // in whole tokens
-const NATIVE_FEE = "0.0015"; // native value to send with the tx
+const USDC_AMOUNT = "0.96"; // in whole tokens
+const NATIVE_FEE = "0.0005"; // native value to send with the tx
 const MIN_GBLUE_OUT = "0"; // set a real slippage value if desired in WEI
-const MIN_USDC_OUT = "0"; // destination-chain USDC min-out (use destination decimals)
-const MODE = 0; // ExecutionMode.FORCE_EXECUTE
+const MIN_USDC_OUT = "1000000000000000000"; // destination-chain USDC min-out (use destination decimals)
+const MODE = 1; // ExecutionMode.FORCE_EXECUTE
 
 type ChainConfig = {
     contractName: string;
