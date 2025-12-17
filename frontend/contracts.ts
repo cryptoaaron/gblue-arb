@@ -3,7 +3,7 @@
 
 export const contracts = {
   "bnb": {
-    "address": "0xEf3192f0C39eE4A3E72668Eebe81953bC516bD35",
+    "address": "0x90BbB95a180dE00C4515389f3D9F6D36b0C03AE4",
     "abi": [
       {
         "inputs": [
@@ -216,6 +216,12 @@ export const contracts = {
           },
           {
             "indexed": false,
+            "internalType": "uint256",
+            "name": "minUsdcOut",
+            "type": "uint256"
+          },
+          {
+            "indexed": false,
             "internalType": "enum ExecutionMode",
             "name": "mode",
             "type": "uint8"
@@ -272,6 +278,11 @@ export const contracts = {
               {
                 "internalType": "uint256",
                 "name": "pricePaid",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "minUsdcOut",
                 "type": "uint256"
               },
               {
@@ -548,6 +559,67 @@ export const contracts = {
           {
             "components": [
               {
+                "internalType": "address",
+                "name": "user",
+                "type": "address"
+              },
+              {
+                "internalType": "uint256",
+                "name": "usdcIn",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "gBlueAmount",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "pricePaid",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "minUsdcOut",
+                "type": "uint256"
+              },
+              {
+                "internalType": "enum ExecutionMode",
+                "name": "mode",
+                "type": "uint8"
+              },
+              {
+                "internalType": "uint32",
+                "name": "sourceChainId",
+                "type": "uint32"
+              }
+            ],
+            "internalType": "struct ArbMessage",
+            "name": "_arbMsg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "uint256",
+            "name": "_gBlueAmount",
+            "type": "uint256"
+          }
+        ],
+        "name": "_swapGBlueForUsdc",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "usdcOut",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "components": [
+              {
                 "internalType": "uint32",
                 "name": "srcEid",
                 "type": "uint32"
@@ -681,6 +753,11 @@ export const contracts = {
           {
             "internalType": "uint256",
             "name": "_minGBlueOut",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "_minUsdcOut",
             "type": "uint256"
           },
           {
@@ -1094,7 +1171,7 @@ export const contracts = {
     ]
   },
   "abstract": {
-    "address": "0xadbDf965679729B1092c57C422eCf29140DBa80F",
+    "address": "0x5B211b2FBE12cDbe25B6295A6f4f45842DCFaAF9",
     "abi": [
       {
         "inputs": [
@@ -1307,6 +1384,12 @@ export const contracts = {
           },
           {
             "indexed": false,
+            "internalType": "uint256",
+            "name": "minUsdcOut",
+            "type": "uint256"
+          },
+          {
+            "indexed": false,
             "internalType": "enum ExecutionMode",
             "name": "mode",
             "type": "uint8"
@@ -1382,6 +1465,11 @@ export const contracts = {
               {
                 "internalType": "uint256",
                 "name": "pricePaid",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "minUsdcOut",
                 "type": "uint256"
               },
               {
@@ -1658,6 +1746,67 @@ export const contracts = {
           {
             "components": [
               {
+                "internalType": "address",
+                "name": "user",
+                "type": "address"
+              },
+              {
+                "internalType": "uint256",
+                "name": "usdcIn",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "gBlueAmount",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "pricePaid",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "minUsdcOut",
+                "type": "uint256"
+              },
+              {
+                "internalType": "enum ExecutionMode",
+                "name": "mode",
+                "type": "uint8"
+              },
+              {
+                "internalType": "uint32",
+                "name": "sourceChainId",
+                "type": "uint32"
+              }
+            ],
+            "internalType": "struct ArbMessage",
+            "name": "_arbMsg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "uint256",
+            "name": "_gBlueAmount",
+            "type": "uint256"
+          }
+        ],
+        "name": "_swapGBlueForUsdc",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "usdcOut",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      },
+      {
+        "inputs": [
+          {
+            "components": [
+              {
                 "internalType": "uint32",
                 "name": "srcEid",
                 "type": "uint32"
@@ -1791,6 +1940,11 @@ export const contracts = {
           {
             "internalType": "uint256",
             "name": "_minGBlueOut",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "_minUsdcOut",
             "type": "uint256"
           },
           {
