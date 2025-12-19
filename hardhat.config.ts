@@ -84,6 +84,7 @@ const config: HardhatUserConfig = {
             default: 0, // wallet address of index[0], of the mnemonic in .env
         },
     },
+
 }
 
 export default config

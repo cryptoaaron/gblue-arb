@@ -132,9 +132,10 @@ contract GBlueArbBNB is ILayerZeroComposer, OApp, OAppOptionsType3, ReentrancyGu
         ArbMessage memory arbMsg = abi.decode(composeMsg, (ArbMessage));
 
         uint256 gBlueBalance = IERC20(GBLUE).balanceOf(address(this));
-
-        emit ComposeReceived(_guid, arbMsg, gBlueBalance);
-        _processInboundGBlue(arbMsg, gBlueBalance);
+        uint256 _amountLD = OFTComposeMsgCodec.amountLD(_message);
+        if (_amountLD > gBlueBalance) revert InvalidAmount();
+        emit ComposeReceived(_guid, arbMsg, _amountLD);
+        _processInboundGBlue(arbMsg, _amountLD);
     }
 
     // Admin rescue

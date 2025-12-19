@@ -146,9 +146,11 @@ contract GBlueArbAbstract is ILayerZeroComposer, OApp, OAppOptionsType3, Reentra
         bytes memory composeMsg = OFTComposeMsgCodec.composeMsg(_message);
         ArbMessage memory arbMsg = abi.decode(composeMsg, (ArbMessage));
 
+        uint256 _amountLD = OFTComposeMsgCodec.amountLD(_message);
         uint256 gBlueBalance = IERC20(GBLUE).balanceOf(address(this));
-        emit ComposeReceived(_guid, arbMsg, gBlueBalance);
-        _processInboundGBlue(arbMsg, gBlueBalance);
+        if (_amountLD > gBlueBalance) revert InvalidAmount();
+        emit ComposeReceived(_guid, arbMsg, _amountLD);
+        _processInboundGBlue(arbMsg, _amountLD);
     }
 
     // Admin rescue

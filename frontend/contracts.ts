@@ -3,7 +3,7 @@
 
 export const contracts = {
   "bnb": {
-    "address": "0x90BbB95a180dE00C4515389f3D9F6D36b0C03AE4",
+    "address": "0x85e09f7BCa0c275aeb6e2eb959155834BA35983C",
     "abi": [
       {
         "inputs": [
@@ -1171,7 +1171,7 @@ export const contracts = {
     ]
   },
   "abstract": {
-    "address": "0x5B211b2FBE12cDbe25B6295A6f4f45842DCFaAF9",
+    "address": "0x287E48FC80c7934e91E26A2b06AAbEea4429D685",
     "abi": [
       {
         "inputs": [
